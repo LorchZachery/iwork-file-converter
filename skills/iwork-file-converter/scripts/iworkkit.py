@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import docread  # noqa: E402
@@ -121,7 +122,7 @@ def _zip(path, notes):
                     with z.open(i) as fh:
                         if fh.read(2) != b"PK":
                             continue
-                except (RuntimeError, zipfile.BadZipFile, NotImplementedError, OSError, EOFError):
+                except (RuntimeError, zipfile.BadZipFile, NotImplementedError, OSError, EOFError, zlib.error):
                     pass  # let reading it say what's wrong
             out.append(Source("%s/%s" % (name, i.filename), data=lambda z=z, i=i: z.read(i)))
         elif parts[-1].lower().endswith(".zip"):
@@ -150,7 +151,7 @@ def load(source):
         return None, str(e)
     except (RuntimeError, NotImplementedError) as e:  # RecursionError is a RuntimeError too
         return None, "it is too damaged to read" if isinstance(e, RecursionError) else "the zip it is in needs a password or an unusual unzipper"
-    except (OSError, zipfile.BadZipFile) as e:
+    except (OSError, zipfile.BadZipFile, zlib.error, EOFError) as e:
         return None, "couldn't read it (%s)" % (getattr(e, "strerror", None) or e)
     except (MemoryError, ValueError, IndexError, KeyError, TypeError, AttributeError, OverflowError, struct.error):
         return None, "it is too damaged to read"
@@ -239,14 +240,19 @@ def libreoffice_pdf(soffice, office_path, pdf_path, timeout=300):
 def browser_pdf(browser, html_path, pdf_path):
     cmd = [browser, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions",
            "--disable-background-networking", "--disable-component-update", "--disable-sync",
-           "--no-default-browser-check", "--no-pdf-header-footer", "--print-to-pdf=" + pdf_path,
+           "--no-default-browser-check", "--no-pdf-header-footer",
            pathlib.Path(os.path.abspath(html_path)).as_uri()]
     if os.name == "posix" and hasattr(os, "geteuid") and os.geteuid() == 0:
         cmd.insert(1, "--no-sandbox")  # Chrome refuses to run as root without it (containers)
     with tempfile.TemporaryDirectory() as prof:
         cmd.insert(1, "--user-data-dir=" + prof)
+        out = os.path.join(prof, "out.pdf")  # not pdf_path: an older PDF there would look like success
+        cmd.insert(1, "--print-to-pdf=" + out)
         try:
             subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300, check=False)
         except (OSError, subprocess.TimeoutExpired):
             return False
-    return os.path.exists(pdf_path) and os.path.getsize(pdf_path) > 0
+        if os.path.exists(out) and os.path.getsize(out) > 0:
+            shutil.copyfile(out, pdf_path)
+            return True
+    return False

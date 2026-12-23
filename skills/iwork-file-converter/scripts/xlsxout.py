@@ -180,12 +180,12 @@ def sheet_names(names):
     """Names Excel accepts: 31 characters, no []:*?/\\, all different."""
     out, used = [], set()
     for n in names:
-        n = re.sub(r"[\[\]:*?/\\]", " ", n).strip().strip("'") or "Sheet"
+        n = re.sub(r"[\[\]:*?/\\]", " ", n).strip(" '")
         if len(n) > 31 and " - " in n:  # keep the start of both the sheet's and the table's name
             a, b = n.split(" - ", 1)
             keep = max(28 - len(b), 10)
             n = a[:keep].rstrip() + " - " + b
-        base = name = n[:31].strip()
+        base = name = n[:31].strip(" '") or "Sheet"
         k = 2
         while name.lower() in used or name.lower() == "history":
             tail = " (%d)" % k

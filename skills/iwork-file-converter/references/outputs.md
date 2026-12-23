@@ -31,7 +31,7 @@ Plus an `images` folder with every picture, movie and sound, unscaled, when ther
 ## How values are written
 
 - **Excel**: numbers, dates, durations and checkboxes are real values with the number format they had. Names, header rows and frozen panes are kept. Numbers allows several tables on a sheet; each gets its own Excel sheet, named after the sheet and table.
-- **CSV and JSON**: plain values: `-97.4`, not `-€97.40`; dates as `2026-03-06`; durations as Numbers shows them. UTF-8.
+- **CSV and JSON**: plain values: `-97.4`, not `-€97.40`; dates as `2026-03-06`; durations as Numbers shows them. UTF-8. In CSV, text that starts with `=`, `+`, `-` or `@` gets a `'` in front, so a spreadsheet won't run it as a formula.
 - **A few values Excel can't hold** (dates before 1900, negative durations) are written as text.
 - **info.py** shows values the way Numbers does.
 

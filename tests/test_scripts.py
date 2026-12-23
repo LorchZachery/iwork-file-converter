@@ -3,17 +3,27 @@ import csv
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 import zipfile
 import zlib
+from decimal import Decimal
+from unittest import mock
 from xml.dom import minidom
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(HERE, "..", "skills", "iwork-file-converter", "scripts")
 FIX = os.path.join(HERE, "fixtures")
+sys.path.insert(0, SCRIPTS)
+import convert  # noqa: E402
+import iworkkit  # noqa: E402
+import model  # noqa: E402
+import textout  # noqa: E402
+import xlsxout  # noqa: E402
+
 PLAIN = {"IWORK_CONVERTER_BROWSER": "/nonexistent/browser", "IWORK_CONVERTER_SOFFICE": "/nonexistent/soffice"}
 
 
@@ -25,6 +35,17 @@ def run(script, *args, env=None):
     p = subprocess.run([sys.executable, os.path.join(SCRIPTS, script)] + list(args), capture_output=True,
                        encoding="utf-8", env={**os.environ, **PLAIN, **(env or {})}, timeout=120)
     return p.returncode, p.stdout, p.stderr
+
+
+def spoil(path, name):
+    """Overwrite the packed data of one file in a zip."""
+    with zipfile.ZipFile(path) as z:
+        info = z.getinfo(name)
+    with open(path, "r+b") as fh:
+        fh.seek(info.header_offset + 26)
+        sizes = fh.read(4)
+        fh.seek(int.from_bytes(sizes[:2], "little") + int.from_bytes(sizes[2:], "little"), 1)
+        fh.write(b"\xff" * min(info.compress_size, 40))
 
 
 class Info(unittest.TestCase):
@@ -188,6 +209,63 @@ class Convert(unittest.TestCase):
         self.assertEqual(self.convert(fix("testKeynote2013.key"), "--to", "txt", "--overwrite")[0], 0)
         with open(mine) as fh:
             self.assertEqual(fh.read(), "keep")
+
+    def test_pictures_are_not_replaced_unasked(self):
+        self.assertEqual(self.convert(fix("eternal_sunshine.pages"), "--to", "images")[0], 0)
+        code, _out, err = self.convert(fix("eternal_sunshine.pages"), "--to", "images")
+        self.assertEqual(code, 1)
+        self.assertIn("--overwrite", err)
+        self.assertEqual(self.convert(fix("eternal_sunshine.pages"), "--to", "txt")[0], 0)  # other formats can join
+
+    def test_a_damaged_picture_costs_only_itself(self):
+        src = os.path.join(self.tmp.name, "trip.pages")
+        shutil.copyfile(fix("eternal_sunshine.pages"), src)
+        doc, _err = iworkkit.load(iworkkit.Source("trip.pages", src))
+        spoil(src, next(p.path for p in doc.pictures() if p.path))
+        code, rep, err = self.convert(src, "--to", "docx,html,txt")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(sorted(rep["files"][0]["written"]), ["trip.docx", "trip.html", "trip.txt"])
+        self.assertRegex(rep["files"][0]["notes"], "the picture .* is damaged")
+        self.office("trip", "trip.docx")
+
+    def test_a_failed_format_leaves_no_file(self):
+        def half(_doc, _pics, path, _title):
+            with open(path, "wb") as fh:
+                fh.write(b"PK half")
+            raise ValueError("no")
+        with mock.patch.object(convert.docxout, "write", half):
+            row = convert.convert_one(iworkkit.Source("a.pages", fix("testPages2013.pages")), self.out, "a", ["docx", "txt"], "auto")
+        self.assertEqual((row["status"], row["written"], os.listdir(self.path("a"))), ("partly", ["a.txt"], ["a.txt"]))
+
+    def test_one_bad_file_in_a_zip_does_not_stop_the_others(self):
+        src = os.path.join(self.tmp.name, "more.zip")
+        with zipfile.ZipFile(src, "w", zipfile.ZIP_DEFLATED) as z:
+            for n in ("bad.key", "good.key"):
+                z.write(fix("testKeynote2013.key"), n)
+            z.write(fix("testPages2013.pages"), "bad.pages")
+        spoil(src, "bad.key")
+        spoil(src, "bad.pages")
+        code, rep, err = self.convert(src, "--to", "txt")
+        self.assertEqual((code, err, rep["converted"], rep["failed"]), (3, "", 1, 2))
+
+    def test_an_old_pdf_is_not_taken_for_a_new_one(self):
+        old = os.path.join(self.tmp.name, "old.pdf")
+        with open(old, "wb") as fh:
+            fh.write(b"%PDF old")
+        self.assertFalse(iworkkit.browser_pdf(sys.executable, "page.html", old))  # python is a browser that always fails
+
+    def test_csv_cells_cannot_run_as_formulas(self):
+        t = model.Table()
+        t.rows, t.cols = 1, 3
+        t.cells = {(0, 0): model.Cell(text='=HYPERLINK("x")'), (0, 1): model.Cell(Decimal(-5), "-5"), (0, 2): model.Cell(text="a=b")}
+        path = os.path.join(self.tmp.name, "t.csv")
+        textout.write_csv(t, path)
+        with open(path, encoding="utf-8-sig", newline="") as fh:
+            self.assertEqual(next(csv.reader(fh)), ['\'=HYPERLINK("x")', "-5", "a=b"])
+
+    def test_sheet_names_excel_accepts(self):
+        names = xlsxout.sheet_names(["A" * 30 + "'s list", "'", "Bob's"])
+        self.assertEqual(names, ["A" * 30, "Sheet", "Bob's"])
 
     def test_exit_codes_and_report(self):
         code, rep, _ = self.convert(fix("testPages2013.pages"), fix("encrypted.numbers"), "--to", "txt")

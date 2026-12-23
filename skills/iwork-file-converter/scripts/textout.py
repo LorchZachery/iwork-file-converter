@@ -234,12 +234,18 @@ def raw(cell):
     return cell.text or str(v)
 
 
+def _no_formula(cell):
+    """Text that starts with = + - or @ would run as a formula when the CSV is opened in a spreadsheet."""
+    s = raw(cell)
+    return "'" + s if s[:1] in ("=", "+", "-", "@") and not isinstance(cell.value, (Decimal, dt.timedelta)) else s
+
+
 def write_csv(t, path):
     rows, cols = t.used()
     with open(path, "w", newline="", encoding="utf-8-sig") as fh:
         w = csv.writer(fh)
         for r in range(rows):
-            w.writerow([raw(t.cells[r, c]) if (r, c) in t.cells else "" for c in range(cols)])
+            w.writerow([_no_formula(t.cells[r, c]) if (r, c) in t.cells else "" for c in range(cols)])
 
 
 def to_json(doc, source, pictures):

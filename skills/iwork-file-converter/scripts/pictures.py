@@ -3,6 +3,8 @@ import os
 import re
 import struct
 
+from iwa import IworkError
+
 MIME = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif", "bmp": "image/bmp", "webp": "image/webp",
         "svg": "image/svg+xml", "tif": "image/tiff", "pdf": "application/pdf", "heic": "image/heic"}
 WEB = ("png", "jpg", "gif", "svg", "webp", "bmp")
@@ -54,16 +56,24 @@ class Pictures:
         used.add(name.lower())
         return name
 
+    def _read(self, path):
+        """A damaged picture counts as a missing one, so it can't take the whole document with it."""
+        try:
+            return self.p.read(path)
+        except IworkError:
+            self.doc.warn("the picture %s is damaged" % self.names.get(path, os.path.basename(path)))
+            return b""
+
     def shown(self, path, kinds):
         """(bytes, type, path) of the picture in one of these types, or its stored smaller copy, or (None, type, path)."""
         key = (path, kinds)
         if key not in self._shown:
-            data = self.p.read(path)
+            data = self._read(path)
             got = kind(data)
             if got not in kinds:
                 stem = re.escape(re.sub(r"-\d+$", "", os.path.splitext(path)[0]))
                 other = next((n for n in sorted(self.p.files) if re.match(stem + r"-small(-\d+)?\.\w+$", n)), None)
-                small = self.p.read(other) if other else b""
+                small = self._read(other) if other else b""
                 data, got, path = (small, kind(small), other) if kind(small) in kinds else (None, got, path)
             self._shown[key] = data, got, path
         return self._shown[key]

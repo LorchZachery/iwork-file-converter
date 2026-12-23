@@ -24,6 +24,7 @@ Exit code: 0 when every file converted, 1 when none did or the input/output is w
 3 when some did and some didn't. Markdown summary by default, JSON with --json.
 """
 import argparse
+import contextlib
 import csv
 import json
 import os
@@ -196,7 +197,8 @@ def convert_one(src, outdir, stem, wanted, engine):
             failed.append(fmt)
             notes.append("%s failed (%s: %s)" % (fmt, type(e).__name__, e))
             if done and done[-1] == name:
-                done.pop()
+                with contextlib.suppress(OSError):  # it may not have got as far as a file
+                    os.remove(os.path.join(folder, done.pop()))  # half a file is worse than none
     row.update(status="partly" if failed else "ok", folder=stem, app=doc.app, version=doc.version,
                pages=len(doc.pages) if doc.app != "Pages" else None, tables=len(found), pictures=len(pics.names), written=done,
                notes="; ".join(dict.fromkeys(list(doc.warnings) + notes)))
@@ -210,6 +212,9 @@ def clashes(folder, stem, formats):
     wanted = set(outputs(stem, formats or FORMATS))
     for n in sorted(os.listdir(folder)):
         if n in wanted or (n.startswith(stem + " - ") and n.endswith(".csv") and (not formats or "csv" in formats)):
+            return n
+        images = os.path.join(folder, n)
+        if n == "images" and (not formats or "images" in formats) and os.path.isdir(images) and os.listdir(images):
             return n
     return None
 
