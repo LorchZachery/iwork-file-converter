@@ -1,0 +1,30 @@
+{
+  "name": "iwork-file-converter",
+  "version": "1.0.0",
+  "description": "iWork file converter: open Apple Pages, Numbers and Keynote files without a Mac. Convert Pages to Word and PDF, Numbers to Excel and CSV, Keynote to PowerPoint, and ask what's inside. Tested Python scripts, no upload, works on Windows, Linux, Chromebook and Mac.",
+  "author": {
+    "name": "Lorch Labs LLC",
+    "url": "https://lorchlabs.com"
+  },
+  "homepage": "https://lorchlabs.com/skills/iwork-file-converter",
+  "repository": "https://github.com/LorchZachery/iwork-file-converter",
+  "license": "MIT",
+  "keywords": [
+    "pages to pdf",
+    "pages to word",
+    "convert pages to word",
+    "open pages file on windows",
+    ".pages file",
+    "numbers to excel",
+    "convert numbers to excel",
+    "numbers to csv",
+    "keynote to powerpoint",
+    "convert keynote to powerpoint",
+    "keynote to pdf",
+    "key file",
+    "iwork converter",
+    "open pages file without mac",
+    "keynote to powerpoint on pc",
+    "pages to word on pc"
+  ]
+}
