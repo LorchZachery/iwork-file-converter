@@ -232,10 +232,6 @@ class Msg:
         v = self.f.get(n)
         return v[-1] if v and isinstance(v[-1], int) else default
 
-    def sint(self, n, default=0):
-        v = self.int(n, None)
-        return default if v is None else v - (1 << 64) if v >> 63 else v
-
     def ints(self, n):
         """A repeated number, packed or not."""
         out = []

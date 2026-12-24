@@ -117,10 +117,6 @@ class TextPDF:
                 self.ops.append(color + b"BT " + font + b" %d Tf %.2f %.2f Td " % (size, self.m + indent, self.y) + self._lit(self._enc(line)) + b" Tj ET")
         self.y -= gap
 
-    def page_break(self):
-        if self.ops:
-            self._new_page()
-
     # -- output
     def save(self, path):
         if self.ops or not self.pages:
