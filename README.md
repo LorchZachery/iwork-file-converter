@@ -42,7 +42,7 @@ Yes, from iWork '09. Current Apple apps often refuse those files and ask for an 
 Yes. `info.py` prints the text, one table, one slide, the presenter notes or the comments, and `--find` searches a whole folder of documents for a name or phrase.
 
 ### Is it safe? Do my files get uploaded?
-No upload. The scripts run on your computer (or in your AI tool's sandbox) and make no network requests. The web page holds everything in one file and its security policy blocks network requests. The original is only read, never changed.
+No upload when you install the skill: the scripts run on your computer (or in your AI tool's sandbox) and make no network requests. Only the optional hosted server receives your file, and it deletes it when the tool finishes. The web page holds everything in one file and its security policy blocks network requests. The original is only read, never changed.
 
 A free **Pages to Word converter**, **Pages to PDF converter**, **Numbers to Excel converter** and **Keynote to PowerPoint converter** your AI assistant can run, with no upload and no Mac.
 
@@ -104,6 +104,23 @@ This uses the open-source [`skills`](https://github.com/vercel-labs/skills) inst
 1. Download `iwork-file-converter.zip` from [Releases](https://github.com/LorchZachery/iwork-file-converter/releases).
 2. In ChatGPT, open **Skills** (at the time of writing: **Plugins** in the sidebar, then the **Skills** tab), choose **Add**, then **Upload from your computer**.
 3. Skills in ChatGPT are currently available on Business, Enterprise, Healthcare and Edu workspaces, and a workspace admin may need to enable skill uploads. Menu names change; check OpenAI's help center if yours differ.
+
+### Remote MCP server: ChatGPT, Claude and other apps, nothing to install
+
+The same scripts also run as a free remote MCP server. No account, no sign-in:
+
+```text
+https://iwork-mcp.lorchlabs.com/mcp
+```
+
+- **ChatGPT**: open **Plugins**, choose **+**, then **Add custom MCP server**, paste the URL and pick **No authentication**. Then attach your file in a chat and ask.
+- **Claude**: **Customize > Connectors > Add custom connector**, paste the URL, choose **No sign-in**.
+- **Claude Code**: `claude mcp add --transport http iwork-file-converter https://iwork-mcp.lorchlabs.com/mcp`
+- **Codex**: `codex mcp add iwork-file-converter --url https://iwork-mcp.lorchlabs.com/mcp`
+
+ChatGPT passes attached files to the server. Other apps need a direct download link to the file, so for a file on your computer install the skill above instead. The hosted PDF of a newer file is text only; the Word, Excel, PowerPoint and web versions are complete.
+
+With the server, your file is sent to it, processed in memory and deleted when the tool finishes. Results are deleted within an hour. Setup for VS Code, Cursor and other clients: [lorchlabs.com/mcp](https://lorchlabs.com/mcp).
 
 ### Manual install
 
