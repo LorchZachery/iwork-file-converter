@@ -137,7 +137,7 @@ Run the tests with `python3 -m pytest -q tests` (or `python3 -m unittest discove
 ## FAQ
 
 **Will it look exactly the same?**
-Close, not identical. Text, tables, pictures and positions carry over. Fonts that only Apple has are replaced on other computers, so lines can wrap differently. Look through anything important before you send it.
+Close, not identical. Text, tables, pictures and positions carry over. Fonts that only Apple has are replaced on other computers, so lines can wrap differently. Word in the browser can bunch the text boxes of a cover page together at the top. Look through anything important before you send it.
 
 **What gets lost?**
 Animations, live formulas (you get their results), charts as drawings (you get their numbers as a table), shadows, and text in several columns, which becomes one column. The report names what was left out of each file.
